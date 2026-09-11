@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+export WINEPREFIX="$HOME/.local/share/wineprefixes/circuittools3-maptest"
+export WINEARCH=win64
+export WINEDEBUG="${WINEDEBUG:--all}"
+
+app="$WINEPREFIX/drive_c/Program Files/Racelogic/Circuit Tools 3/CircuitToolsV3.exe"
+cd "$(dirname "$app")"
+exec wine "$app" "$@"

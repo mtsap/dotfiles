@@ -71,34 +71,6 @@ local plugins = {
 	--------------------
 
 	{
-		"christoomey/vim-tmux-navigator",
-		cmd = {
-			"TmuxNavigateLeft",
-			"TmuxNavigateDown",
-			"TmuxNavigateUp",
-			"TmuxNavigateRight",
-			"TmuxNavigatePrevious",
-			"TmuxNavigatorProcessList",
-		},
-		init = function()
-			-- Reusable function to register keymaps in different contexts
-			local function set_keymaps()
-				vim.keymap.set({ "n", "t", "v" }, "<C-h>", "<cmd>TmuxNavigateLeft<cr>")
-				vim.keymap.set({ "n", "t", "v" }, "<C-j>", "<cmd>TmuxNavigateDown<cr>")
-				vim.keymap.set({ "n", "t", "v" }, "<C-k>", "<cmd>TmuxNavigateUp<cr>")
-				vim.keymap.set({ "n", "t", "v" }, "<C-l>", "<cmd>TmuxNavigateRight<cr>")
-			end
-
-			-- Register once globally
-			set_keymaps()
-
-			-- Re-register for terminal buffers to prevent literal command injection
-			vim.api.nvim_create_autocmd("TermEnter", {
-				callback = set_keymaps,
-			})
-		end,
-	},
-	{
 		"nvimdev/dashboard-nvim",
 		event = "VimEnter",
 		config = get_setup("dashboard"),
@@ -106,8 +78,24 @@ local plugins = {
 	},
 	{
 		"nvim-treesitter/nvim-treesitter",
-		build = ":TSUpdate",
+		branch = "main",
+		lazy = false,
+		build = function()
+			if vim.fn.executable("tree-sitter") == 1 then
+				vim.cmd("TSUpdate")
+			end
+		end,
 		config = get_setup("treesitter"),
+	},
+	{
+		"folke/todo-comments.nvim",
+		dependencies = { "nvim-lua/plenary.nvim" },
+		version = "*",
+		opts = {
+			-- your configuration comes here
+			-- or leave it empty to use the default settings
+			-- refer to the configuration section below
+		},
 	},
 	{
 
@@ -294,6 +282,9 @@ local plugins = {
 		"lewis6991/gitsigns.nvim",
 		config = get_setup("gitsigns"),
 	},
+	{
+		"sindrets/diffview.nvim",
+	},
 	-- {
 	-- 	"kdheepak/lazygit.nvim",
 	-- 	lazy = true,
@@ -401,6 +392,10 @@ local plugins = {
 		},
 		config = get_setup("opencode"),
 	},
+	{ "smnatale/coderabbit.nvim", opts = {} },
+	----------------------
+	--  Rest ---------
+	----------------------
 	{
 		"catgoose/nvim-colorizer.lua",
 		cmd = "ColorizerToggle",

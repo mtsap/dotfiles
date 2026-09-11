@@ -1,0 +1,141 @@
+#!/usr/bin/env zsh
+
+set -euo pipefail
+
+usage() {
+  print -u2 -- 'usage: herdr-ide'
+}
+
+require_cmd() {
+  local cmd="$1"
+  command -v "$cmd" >/dev/null 2>&1 || die "missing required command: $cmd"
+}
+
+notify_error() {
+  local message="$1"
+  [[ -n "${HERDR_ACTIVE_WORKSPACE_ID:-}" ]] || return 0
+  "$herdr_cmd" notification show 'herdr-ide failed' \
+    --body "$message" --sound request >/dev/null 2>&1 || true
+}
+
+die() {
+  local message="$*"
+  print -u2 -- "error: $message"
+  notify_error "$message"
+  exit 1
+}
+
+api() {
+  local output
+  if ! output=$("$@" 2>&1); then
+    die "$output"
+  fi
+  print -r -- "$output"
+}
+
+main() {
+  local workspace_id tab_id pane_id active_cwd project_root
+  local tabs_json panes_json reserved_count tab_count pane_count
+  local response code_tab code_pane servers_tab servers_pane_1 servers_pane_2 servers_pane_3
+  local misc_tab misc_pane ai_tab agent_name
+
+  if (( $# != 0 )); then
+    print -u2 -- 'error: herdr-ide takes no arguments'
+    usage
+    exit 1
+  fi
+
+  herdr_cmd="${HERDR_BIN_PATH:-herdr}"
+
+  require_cmd "$herdr_cmd"
+  require_cmd git
+  require_cmd jq
+  require_cmd nvim
+  require_cmd pi
+  require_cmd pnpm
+  require_cmd moonx
+
+  [[ "${HERDR_ENV:-}" == 1 || -n "${HERDR_ACTIVE_WORKSPACE_ID:-}" ]] || \
+    die 'not inside Herdr'
+
+  workspace_id="${HERDR_ACTIVE_WORKSPACE_ID:-${HERDR_WORKSPACE_ID:-}}"
+  tab_id="${HERDR_ACTIVE_TAB_ID:-${HERDR_TAB_ID:-}}"
+  pane_id="${HERDR_ACTIVE_PANE_ID:-${HERDR_PANE_ID:-}}"
+  active_cwd="${HERDR_ACTIVE_PANE_CWD:-$PWD}"
+
+  [[ -n "$workspace_id" && -n "$tab_id" && -n "$pane_id" ]] || \
+    die 'unable to resolve the active Herdr workspace, tab, and pane'
+
+  project_root=$(git -C "$active_cwd" rev-parse --show-toplevel 2>/dev/null) || \
+    die 'the active pane is not inside a Git worktree'
+
+  tabs_json=$(api "$herdr_cmd" tab list --workspace "$workspace_id")
+  reserved_count=$(print -r -- "$tabs_json" | jq \
+    '[.result.tabs[] | select(.label == "AI" or .label == "CODE" or .label == "SERVERS" or .label == "MISC")] | length')
+
+  if (( reserved_count == 4 )); then
+    ai_tab=$(print -r -- "$tabs_json" | jq -er \
+      '.result.tabs[] | select(.label == "AI") | .tab_id' | head -n 1)
+    api "$herdr_cmd" tab focus "$ai_tab" >/dev/null
+    return 0
+  fi
+
+  (( reserved_count == 0 )) || \
+    die 'this workspace contains a partial IDE layout; finish or remove it before retrying'
+
+  tab_count=$(print -r -- "$tabs_json" | jq '.result.tabs | length')
+  (( tab_count == 1 )) || \
+    die 'initialize the IDE from a fresh workspace containing one tab'
+
+  panes_json=$(api "$herdr_cmd" pane list --workspace "$workspace_id")
+  pane_count=$(print -r -- "$panes_json" | jq --arg tab "$tab_id" \
+    '[.result.panes[] | select(.tab_id == $tab)] | length')
+  (( pane_count == 1 )) || \
+    die 'initialize the IDE from a tab containing one pane'
+
+  # The original tab remains first and becomes the AI tab.
+  api "$herdr_cmd" tab rename "$tab_id" AI >/dev/null
+  api "$herdr_cmd" pane rename "$pane_id" AI >/dev/null
+
+  response=$(api "$herdr_cmd" tab create --workspace "$workspace_id" \
+    --cwd "$project_root" --label CODE --no-focus)
+  code_tab=$(print -r -- "$response" | jq -er '.result.tab.tab_id')
+  code_pane=$(print -r -- "$response" | jq -er '.result.root_pane.pane_id')
+  api "$herdr_cmd" pane rename "$code_pane" editor >/dev/null
+  api "$herdr_cmd" pane run "$code_pane" 'exec nvim' >/dev/null
+
+  response=$(api "$herdr_cmd" tab create --workspace "$workspace_id" \
+    --cwd "$project_root" --label SERVERS --no-focus)
+  servers_tab=$(print -r -- "$response" | jq -er '.result.tab.tab_id')
+  servers_pane_1=$(print -r -- "$response" | jq -er '.result.root_pane.pane_id')
+
+  # Split 1/3 + 2/3, then halve the 2/3 pane to get three equal columns.
+  response=$(api "$herdr_cmd" pane split "$servers_pane_1" --direction right \
+    --ratio 0.333333 --cwd "$project_root" --no-focus)
+  servers_pane_2=$(print -r -- "$response" | jq -er '.result.pane.pane_id')
+  response=$(api "$herdr_cmd" pane split "$servers_pane_2" --direction right \
+    --ratio 0.5 --cwd "$project_root" --no-focus)
+  servers_pane_3=$(print -r -- "$response" | jq -er '.result.pane.pane_id')
+
+  api "$herdr_cmd" pane rename "$servers_pane_1" build >/dev/null
+  api "$herdr_cmd" pane rename "$servers_pane_2" server-2 >/dev/null
+  api "$herdr_cmd" pane rename "$servers_pane_3" server-3 >/dev/null
+  api "$herdr_cmd" pane run "$servers_pane_1" 'pnpm install && moonx :build' >/dev/null
+
+  response=$(api "$herdr_cmd" tab create --workspace "$workspace_id" \
+    --cwd "$project_root" --label MISC --no-focus)
+  misc_tab=$(print -r -- "$response" | jq -er '.result.tab.tab_id')
+  misc_pane=$(print -r -- "$response" | jq -er '.result.root_pane.pane_id')
+  api "$herdr_cmd" pane rename "$misc_pane" shell >/dev/null
+
+  api "$herdr_cmd" tab focus "$tab_id" >/dev/null
+
+  if [[ -n "${HERDR_ACTIVE_PANE_ID:-}" ]]; then
+    agent_name="ide-${workspace_id//[^a-zA-Z0-9_-]/-}"
+    api "$herdr_cmd" agent start "$agent_name" --kind pi --pane "$pane_id" >/dev/null
+  else
+    exec pi
+  fi
+}
+
+main "$@"

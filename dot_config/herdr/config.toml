@@ -1,0 +1,56 @@
+onboarding = false
+
+[theme]
+name = "gruvbox"
+auto_switch = false
+
+[keys]
+prefix = "alt+e"
+close_tab = "prefix+x"
+close_pane = "prefix+w"
+workspace_picker = "prefix+f"
+previous_tab = "prefix+h"
+next_tab = "prefix+l"
+previous_agent = "prefix+p"
+next_agent = "prefix+n"
+focus_pane_left = ""
+focus_pane_right = ""
+
+[[keys.command]]
+key = "prefix+i"
+type = "shell"
+command = "/home/mtsap/bin/herdr-ide"
+description = "open project IDE layout"
+
+[[keys.command]]
+key = "ctrl+h"
+type = "shell"
+command = "/home/mtsap/bin/herdr-navigate left ctrl+h"
+description = "focus pane left"
+
+[[keys.command]]
+key = "ctrl+j"
+type = "shell"
+command = "/home/mtsap/bin/herdr-navigate down ctrl+j"
+description = "focus pane down"
+
+[[keys.command]]
+key = "ctrl+k"
+type = "shell"
+command = "/home/mtsap/bin/herdr-navigate up ctrl+k"
+description = "focus pane up"
+
+[[keys.command]]
+key = "ctrl+l"
+type = "shell"
+command = "/home/mtsap/bin/herdr-navigate right ctrl+l"
+description = "focus pane right"
+
+[ui]
+agent_panel_sort = "priority"
+status_indicators = "symbols"
+show_agent_labels_on_pane_borders = true
+hide_tab_bar_when_single_tab = false
+
+[ui.toast]
+delivery = "system"

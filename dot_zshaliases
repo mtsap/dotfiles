@@ -23,4 +23,7 @@ alias gcl='git clone'
 
 alias opencode='opencode --port'
 
+# zsh-pnpm-completions defines pi='pnpm install'; keep the Pi agent command available.
+unalias pi 2>/dev/null
+
 alias tms="tv tmux-sessions"

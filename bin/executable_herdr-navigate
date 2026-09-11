@@ -1,0 +1,35 @@
+#!/usr/bin/env zsh
+
+set -euo pipefail
+
+if (( $# != 2 )); then
+  print -u2 -- 'usage: herdr-navigate <left|down|up|right> <ctrl+h|ctrl+j|ctrl+k|ctrl+l>'
+  exit 2
+fi
+
+readonly direction="$1"
+readonly key="$2"
+readonly herdr_cmd="${HERDR_BIN_PATH:-herdr}"
+readonly pane_id="${HERDR_ACTIVE_PANE_ID:-${HERDR_PANE_ID:-}}"
+
+case "$direction:$key" in
+  left:ctrl+h|down:ctrl+j|up:ctrl+k|right:ctrl+l) ;;
+  *)
+    print -u2 -- "error: invalid navigation pair: $direction $key"
+    exit 2
+    ;;
+esac
+
+[[ -n "$pane_id" ]] || exit 1
+
+# Herdr owns the direct Ctrl key. Pass it back into Neovim so Neovim can
+# navigate an internal split first and ask Herdr to cross a pane boundary.
+process_info=$("$herdr_cmd" pane process-info --pane "$pane_id" 2>/dev/null || true)
+if print -r -- "$process_info" | jq -e '
+  .result.process_info.foreground_processes
+  | any(.name == "nvim" or .name == "vim")
+' >/dev/null 2>&1; then
+  "$herdr_cmd" pane send-keys "$pane_id" "$key" >/dev/null 2>&1 || true
+else
+  "$herdr_cmd" pane focus --pane "$pane_id" --direction "$direction" >/dev/null 2>&1 || true
+fi

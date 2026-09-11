@@ -5,6 +5,8 @@ local multi_ts_build = require("config.multi_build")
 
 opts = { noremap = true, silent = true }
 
+require("config.navigator").setup()
+
 vim.keymap.set(mode.normal, "s", "<Nop>", opts)
 vim.keymap.set(mode.normal, "<S-s>", "<Nop>", opts)
 vim.keymap.set(mode.normal, "<S>", "<Nop>", opts)
