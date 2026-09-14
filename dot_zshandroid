@@ -1,6 +1,7 @@
-export ANDROID_HOME=$HOME/Android/Sdk
+# Android SDK
+export ANDROID_HOME="$HOME/Android/Sdk"
+path+=("$ANDROID_HOME/emulator" "$ANDROID_HOME/platform-tools")
+
+# Optional legacy SDK paths
 # export ANDROID_NDK_HOME=$HOME/Android/Sdk/ndk/23.1.7779620
-export PATH=$PATH:$ANDROID_HOME/emulator
-export PATH=$PATH:$ANDROID_HOME/tools
-export PATH=$PATH:$ANDROID_HOME/tools/bin
-export PATH=$PATH:$ANDROID_HOME/platform-tools
+# path+=("$ANDROID_HOME/tools" "$ANDROID_HOME/tools/bin")

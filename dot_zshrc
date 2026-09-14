@@ -148,3 +148,8 @@ _source_if_readable "$HOME/.config/television/shell/integration.zsh"
 _source_if_readable /usr/share/fzf/key-bindings.zsh
 
 eval "$(zoxide init zsh)"
+
+# Added by LM Studio CLI (lms)
+export PATH="$PATH:/home/mtsap/.lmstudio/bin"
+# End of LM Studio CLI section
+
