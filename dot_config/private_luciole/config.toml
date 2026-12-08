@@ -1,0 +1,7 @@
+schema_version = 1
+
+[browser]
+# Use the [dark] palette in colors.toml.
+color_scheme = "dark"
+# Near-square corners, to sit with Hyprland's rounding = 2.
+corner_radius_scale = 0.3

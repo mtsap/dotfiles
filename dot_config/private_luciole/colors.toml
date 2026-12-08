@@ -1,0 +1,76 @@
+# Gruvbox Dark with the system orange accent.
+# Surfaces and text follow Waybar / Ghostty / Kitty; primary is the
+# Hyprland active-border orange (#ff8c00), hover is the Waybar hover yellow.
+# [colors] is used by the "Automatic" scheme, [dark] by "Dark"; keep them in sync.
+
+# Automatic
+[colors]
+primary = "#ff8c00"
+on_primary = "#1d2021"
+primary_container = "#734b1a"
+on_primary_container = "#fbf1c7"
+
+secondary = "#fabd2f"
+on_secondary = "#1d2021"
+secondary_container = "#5c4d2a"
+on_secondary_container = "#ebdbb2"
+
+tertiary = "#8ec07c"
+on_tertiary = "#1d2021"
+tertiary_container = "#475641"
+on_tertiary_container = "#ebdbb2"
+
+error = "#fb4934"
+on_error = "#1d2021"
+error_container = "#9d0006"
+on_error_container = "#fbf1c7"
+
+surface = "#282828"
+surface_container_low = "#32302f"
+surface_container = "#3a3735"
+surface_container_high = "#45403d"
+surface_container_highest = "#504945"
+on_surface = "#ebdbb2"
+on_surface_variant = "#bdae93"
+
+outline_variant = "#665c54"
+hover = "#fabd2f"
+on_hover = "#1d2021"
+shadow = "#000000"
+scrim = "#000000"
+
+# Dark
+[dark]
+primary = "#ff8c00"
+on_primary = "#1d2021"
+primary_container = "#734b1a"
+on_primary_container = "#fbf1c7"
+
+secondary = "#fabd2f"
+on_secondary = "#1d2021"
+secondary_container = "#5c4d2a"
+on_secondary_container = "#ebdbb2"
+
+tertiary = "#8ec07c"
+on_tertiary = "#1d2021"
+tertiary_container = "#475641"
+on_tertiary_container = "#ebdbb2"
+
+error = "#fb4934"
+on_error = "#1d2021"
+error_container = "#9d0006"
+on_error_container = "#fbf1c7"
+
+surface = "#282828"
+surface_container_low = "#32302f"
+surface_container = "#3a3735"
+surface_container_high = "#45403d"
+surface_container_highest = "#504945"
+on_surface = "#ebdbb2"
+on_surface_variant = "#bdae93"
+
+outline_variant = "#665c54"
+hover = "#fabd2f"
+on_hover = "#1d2021"
+shadow = "#000000"
+scrim = "#000000"

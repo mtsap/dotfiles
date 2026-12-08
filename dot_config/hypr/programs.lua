@@ -1,6 +1,6 @@
 return {
     terminal = "kitty",
-    fileManager = "thunar",
+    fileManager = "luciole",
     menu = "rofi -show run",
     browser = "brave",
     rofiWindows = "rofi -show window",
