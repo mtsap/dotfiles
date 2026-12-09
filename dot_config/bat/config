@@ -1,3 +1,3 @@
---theme="gruvbox-dark"
+--theme="television-match"
 --style="full"          # Optional: shows line numbers, grid, and headers
 --paging=always 

@@ -17,6 +17,8 @@ local colors = {
 	yellow = "#d8a657",
 }
 
+-- FIX:
+
 require("blink.cmp").setup({
 	keymap = {
 		preset = "default",
@@ -159,7 +161,7 @@ vim.api.nvim_set_hl(0, "BlinkCmpKindStruct", { fg = colors.blue, bold = true })
 vim.api.nvim_set_hl(0, "BlinkCmpKindEvent", { fg = colors.pink })
 vim.api.nvim_set_hl(0, "BlinkCmpKindOperator", { fg = colors.red })
 vim.api.nvim_set_hl(0, "BlinkCmpKindTypeParameter", { fg = colors.aqua })
-	vim.api.nvim_set_hl(0, "BlinkCmpSource", { fg = colors.muted })
+vim.api.nvim_set_hl(0, "BlinkCmpSource", { fg = colors.muted })
 vim.api.nvim_set_hl(0, "BlinkCmpDoc", { bg = colors.crust, fg = colors.text })
 vim.api.nvim_set_hl(0, "BlinkCmpDocBorder", { bg = colors.crust, fg = colors.frame })
 vim.api.nvim_set_hl(0, "BlinkCmpGhostText", { fg = colors.surface_alt, italic = true })

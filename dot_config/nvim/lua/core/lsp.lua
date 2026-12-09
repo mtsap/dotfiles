@@ -1,13 +1,10 @@
 local methods = vim.lsp.protocol.Methods
+local float_opts = { border = "rounded" }
 
 local capabilities = require("blink.cmp").get_lsp_capabilities()
 
 vim.lsp.config("*", {
 	capabilities = capabilities,
-	handlers = {
-		[methods.textDocument_hover] = vim.lsp.with(vim.lsp.handlers.hover, { border = "rounded" }),
-		[methods.textDocument_signatureHelp] = vim.lsp.with(vim.lsp.handlers.signature_help, { border = "rounded" }),
-	},
 })
 
 vim.lsp.enable({
@@ -19,13 +16,17 @@ vim.lsp.enable({
 	"oxlint",
 })
 
+-- TODO: test
+
 local lsp_attach_group = vim.api.nvim_create_augroup("lsp-attach", { clear = true })
 local lsp_highlight_group = vim.api.nvim_create_augroup("lsp-highlight", { clear = true })
 local lsp_detach_group = vim.api.nvim_create_augroup("lsp-detach", { clear = true })
 
 local function buffer_has_highlight_client(bufnr, excluding_client_id)
 	for _, client in ipairs(vim.lsp.get_clients({ bufnr = bufnr })) do
-		if client.id ~= excluding_client_id and client:supports_method(methods.textDocument_documentHighlight, bufnr) then
+		if
+			client.id ~= excluding_client_id and client:supports_method(methods.textDocument_documentHighlight, bufnr)
+		then
 			return true
 		end
 	end
@@ -49,8 +50,12 @@ vim.api.nvim_create_autocmd("LspAttach", {
 		map("<leader>fx", snacks.picker.diagnostics, "Diagnostics")
 		map("<leader>x", snacks.picker.diagnostics_buffer, "Buffer Diagnostics")
 
-		map("K", vim.lsp.buf.hover, "Hover Documentation")
-		map("gs", vim.lsp.buf.signature_help, "Signature Help")
+		map("K", function()
+			vim.lsp.buf.hover(float_opts)
+		end, "Hover Documentation")
+		map("gs", function()
+			vim.lsp.buf.signature_help(float_opts)
+		end, "Signature Help")
 
 		map("<leader>gd", snacks.picker.lsp_definitions, "Goto Definition")
 		map("<leader>gi", snacks.picker.lsp_implementations, "Goto Implementation")

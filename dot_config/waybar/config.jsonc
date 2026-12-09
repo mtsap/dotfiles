@@ -9,7 +9,7 @@
     "spacing": 4, // Gaps between modules (4px)
     // Choose the order of the modules
     "modules-left": ["custom/logo", "hyprland/workspaces", "hyprland/window", "mpris"],
-    "modules-center": ["clock", "hyprland/language", "custom/voxtype", "tray", "cava"],
+    "modules-center": ["clock", "hyprland/language", "custom/superwhisper", "tray", "cava"],
     "modules-right": ["cpu", "memory", "temperature", "network", "wireplumber", "backlight", "battery"],
     // Modules configuration
     "network": {
@@ -70,12 +70,14 @@
       "max-length": 80,
       "all-outputs": true,
     },
-    "custom/voxtype": {
-      "exec": "voxtype status --follow --format json",
+    "custom/superwhisper": {
+      "exec": "superwhisper status --bar --follow --extended",
       "return-type": "json",
       "format": "{}",
       "tooltip": true,
-      "on-click": "systemctl --user restart voxtype",
+      "restart-interval": 5,
+      "on-click": "superwhisper record",
+      "on-click-right": "superwhisper settings",
     },
     "cava": {
       "cava_config": "$HOME/.config/cava/config",

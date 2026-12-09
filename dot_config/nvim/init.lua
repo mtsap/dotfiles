@@ -9,7 +9,7 @@ require("config.diagnostics").setup()
 require("core.lsp")
 -- require("cmds")
 
--- TODOS:
+-- TODO:
 -- open code for neovim - learn to use it
 -- imporve blink behavior
 -- supermaven

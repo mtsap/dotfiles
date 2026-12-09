@@ -52,4 +52,4 @@ hl.bind(mainMod .. " + mouse_up", hl.dsp.focus({ workspace = "e-1" }))
 hl.bind(mainMod .. " + mouse:272", hl.dsp.window.drag(), { mouse = true })
 hl.bind(mainMod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
 
-hl.bind(mainMod .. " + n", hl.dsp.exec_cmd("voxtype record toggle"))
+hl.bind(mainMod .. " + n", hl.dsp.exec_cmd("superwhisper record"))

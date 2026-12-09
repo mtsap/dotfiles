@@ -183,7 +183,7 @@ button:hover {
 #battery,
 #backlight,
 #custom-weather,
-#custom-voxtype,
+#custom-superwhisper,
 #wireplumber,
 #tray,
 #mpris,
@@ -292,25 +292,22 @@ button:hover {
   padding: 0;
 }
 
-#custom-voxtype {
+/* Superwhisper states from `superwhisper status --bar`: idle, recording, transcribing */
+#custom-superwhisper {
   padding: 0 10px;
 }
 
-#custom-voxtype.recording {
+#custom-superwhisper.recording {
   color: #ff5555;
   animation: pulse 1s ease-in-out infinite;
 }
 
-#custom-voxtype.transcribing {
+#custom-superwhisper.transcribing {
   color: #f1fa8c;
 }
 
-#custom-voxtype.idle {
+#custom-superwhisper.idle {
   color: #50fa7b;
-}
-
-#custom-voxtype.stopped {
-  color: #6272a4;
 }
 
 @keyframes pulse {

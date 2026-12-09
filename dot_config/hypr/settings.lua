@@ -48,7 +48,7 @@ hl.config({
 
     misc = {
         force_default_wallpaper = 0,
-        vrr = 1,
+        vrr = 0,
         focus_on_activate = true,
     },
 
@@ -58,6 +58,7 @@ hl.config({
 
     render = {
         new_render_scheduling = true,
+        cm_auto_hdr = 0, -- never auto-switch the monitor to HDR on fullscreen
     },
 })
 

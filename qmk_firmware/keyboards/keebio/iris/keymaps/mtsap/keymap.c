@@ -14,36 +14,39 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
   //├────────┼────────┼────────┼────────┼────────┼────────┤                          ├────────┼────────┼────────┼────────┼────────┼────────┤
      KC_LSFT ,KC_A,    KC_S,    KC_D,    KC_F,    KC_G,                               KC_H,   KC_J,     KC_K,    KC_L,    KC_SCLN, SC_SENT,
   //├────────┼────────┼────────┼────────┼────────┼────────┼────────┐        ┌────────┼────────┼────────┼────────┼────────┼────────┼────────┤
-     KC_LCTL, KC_Z,    KC_X,    KC_C,    KC_V,    KC_B,    MO(1),            LT(2,KC_SPC),KC_N,KC_M,    KC_COMM, KC_DOT,  KC_SLSH, KC_RCTL,
+     KC_LCTL, KC_Z,    KC_X,    KC_C,    KC_V,    KC_B,    MO(1),            KC_SPC,  KC_N,     KC_M,   KC_COMM, KC_DOT,  KC_SLSH, KC_RCTL,
   //└────────┴────────┴────────┴───┬────┴───┬────┴───┬────┴───┬────┘        └───┬────┴───┬────┴───┬────┴───┬────┴────────┴────────┴────────┘
-                                    KC_LALT, KC_LGUI, MO(1),                     LT(2,KC_SPC),KC_TRNS,KC_RALT
+                                    KC_LALT, KC_LGUI, MO(1),                     KC_SPC,  MO(2),   LALT(KC_E)
                                 // └────────┴────────┴────────┘                 └────────┴────────┴────────┘
+        //
   ),
 
   [1] = LAYOUT(
   //┌────────┬────────┬────────┬────────┬────────┬────────┐                          ┌────────┬────────┬────────┬────────┬────────┬────────┐
      KC_TILD, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS,                            KC_RBRC, KC_RCBR, KC_RPRN, KC_TRNS, KC_TRNS, KC_DEL,
   //├────────┼────────┼────────┼────────┼────────┼────────┤                          ├────────┼────────┼────────┼────────┼────────┼────────┤
-     QK_BOOT, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS,                            KC_LBRC, KC_LCBR, KC_LPRN, KC_TRNS, KC_TRNS, KC_TRNS,
+     QK_BOOT, CW_TOGG, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS,                            KC_LBRC, KC_LCBR, KC_LPRN, KC_TRNS, KC_TRNS, KC_TRNS,
   //├────────┼────────┼────────┼────────┼────────┼────────┤                          ├────────┼────────┼────────┼────────┼────────┼────────┤
-     KC_LSFT, KC_TRNS, KC_TRNS, KC_TRNS, LALT(KC_E),KC_TRNS,                          KC_LEFT, KC_DOWN, KC_UP,   KC_RGHT, KC_TRNS, SC_SENT,
+     KC_LSFT, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS,                            KC_LEFT, KC_DOWN, KC_UP,   KC_RGHT, KC_TRNS, SC_SENT,
   //├────────┼────────┼────────┼────────┼────────┼────────┼────────┐      ┌──────────┼────────┼────────┼────────┼────────┼────────┼────────┤
-     KC_LCTL, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS,        KC_TRNS,   KC_SCLN, KC_COLN, KC_TRNS, KC_TRNS, KC_TRNS, KC_RCTL,
+     KC_LCTL, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS,        LALT(KC_E),   KC_SCLN, KC_COLN, KC_TRNS, KC_TRNS, KC_TRNS, KC_RCTL,
   //└────────┴────────┴────────┴───┬────┴───┬────┴───┬────┴───┬────┘      └───┬──────┴───┬────┴───┬────┴───┬────┴────────┴────────┴────────┘
-                                    KC_TRNS, KC_LGUI, KC_TRNS,                 KC_TRNS,   KC_TRNS, KC_LALT
+                                    KC_TRNS, KC_LGUI, KC_TRNS,                 LALT(KC_E),   KC_TRNS, KC_LALT
                                 // └────────┴────────┴────────┘               └──────────┴────────┴────────┘
   ),
+
+
 
 
   [2] = LAYOUT(
   //┌────────┬────────┬────────┬────────┬────────┬────────┐                          ┌────────┬────────┬────────┬────────┬────────┬────────┐
      KC_F12,  KC_F1,   KC_F2,   KC_F3,   KC_F4,   KC_F5,                              KC_F6,   KC_F7,   KC_F8,   KC_F9,   KC_F10,  KC_F11,
   //├────────┼────────┼────────┼────────┼────────┼────────┤                          ├────────┼────────┼────────┼────────┼────────┼────────┤
-KC_TRNS, KC_TRNS, KC_KB_VOLUME_UP, KC_COMM, CW_TOGG,  KC_QUOT,                        KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, QK_BOOT,
+KC_TRNS, KC_TRNS, KC_KB_VOLUME_UP, KC_LABK, KC_RABK,  KC_QUOT,                        KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, QK_BOOT,
   //├────────┼────────┼────────┼────────┼────────┼────────┤                          ├────────┼────────┼────────┼────────┼────────┼────────┤
-KC_LSFT, KC_TRNS, KC_KB_VOLUME_DOWN, KC_EQL,  KC_MINS, KC_DQUO,                       KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, SC_SENT,
+KC_LSFT, KC_TRNS, KC_KB_VOLUME_DOWN, KC_EQL,  KC_MINS, KC_DQUO,                       UG_NEXT, UG_VALU, UG_SATU, UG_HUEU, KC_TRNS, SC_SENT,
   //├────────┼────────┼────────┼────────┼────────┼────────┼────────┐      ┌──────────┼────────┼────────┼────────┼────────┼────────┼────────┤
-     KC_LCTL, KC_TRNS, KC_TRNS, KC_PLUS, KC_UNDS, KC_GRV,  KC_TRNS,          KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, UG_TOGG, KC_RCTL,
+     KC_LCTL, KC_TRNS, KC_TRNS, KC_PLUS, KC_UNDS, KC_GRV,  KC_TRNS,          KC_TRNS, UG_PREV, UG_VALD, UG_SATD, UG_HUED, UG_TOGG, KC_RCTL,
   //└────────┴────────┴────────┴───┬────┴───┬────┴───┬────┴───┬────┘      └───┬──────┴───┬────┴───┬────┴───┬────┴────────┴────────┴────────┘
                                     KC_LALT, KC_LGUI, KC_TRNS,                   KC_TRNS, KC_TRNS, KC_TRNS
                                 // └────────┴────────┴────────┘               └──────────┴────────┴────────┘
