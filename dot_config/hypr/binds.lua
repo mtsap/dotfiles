@@ -52,4 +52,14 @@ hl.bind(mainMod .. " + mouse_up", hl.dsp.focus({ workspace = "e-1" }))
 hl.bind(mainMod .. " + mouse:272", hl.dsp.window.drag(), { mouse = true })
 hl.bind(mainMod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
 
-hl.bind(mainMod .. " + n", hl.dsp.exec_cmd("superwhisper record"))
+-- Superwhisper: hold Right Ctrl to talk, release to stop
+hl.bind(
+	"Control_R",
+	hl.dsp.exec_cmd("superwhisper start"),
+	{ description = "Superwhisper: hold to talk", non_consuming = true, ignore_mods = true }
+)
+hl.bind(
+	"Control_R",
+	hl.dsp.exec_cmd("superwhisper stop"),
+	{ description = "Superwhisper: release", release = true, non_consuming = true, ignore_mods = true, transparent = true }
+)
