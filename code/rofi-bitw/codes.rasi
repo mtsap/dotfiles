@@ -1,0 +1,23 @@
+/* Theme glue for codes and pinentry-rofi, written for ~/.config/rofi/config.rasi.
+ * That theme has no message bar and gives message/error text no colour, so the
+ * key hints and error dialogs would be invisible. Delete this file if you move
+ * to a stock rofi theme; both scripts work without it. */
+
+mycontainer {
+  children: [inputbar, message, listview];
+}
+
+message {
+  border: 0;
+  padding: 0 12 8 12;
+}
+
+error-message {
+  border: 0;
+  padding: 12;
+}
+
+textbox {
+  border: 0;
+  text-color: var(fg-alt, #663f01);
+}

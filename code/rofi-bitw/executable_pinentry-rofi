@@ -1,0 +1,109 @@
+#!/usr/bin/env bash
+# pinentry-rofi — a minimal pinentry that asks through rofi.
+# rbw-agent runs this to get the master password (rbw config: pinentry).
+# It speaks just enough of the Assuan protocol for rbw: SET*, GETPIN, BYE.
+set -u
+
+SELF_DIR=$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")
+ROFI_OPTS=()
+[[ -f $SELF_DIR/codes.rasi ]] && ROFI_OPTS+=(-theme-str "@import \"$SELF_DIR/codes.rasi\"")
+
+# The Bitwarden API key lives in this file as BW_CLIENT_ID / BW_CLIENT_SECRET.
+KEY_FILE=${CODES_KEY_FILE:-$HOME/.zshBW}
+
+# api_key NAME... — print the first of these variables found in the key file.
+# The file is read line by line, never executed, and its values are never logged.
+api_key() {
+  local name line val
+  [[ -r $KEY_FILE ]] || return 1
+  for name; do
+    while IFS= read -r line || [[ -n $line ]]; do
+      line=${line#"${line%%[![:space:]]*}"}
+      line=${line#export}
+      line=${line#"${line%%[![:space:]]*}"}
+      [[ $line == "$name="* ]] || continue
+      val=${line#*=}
+      val=${val%$'\r'}
+      val=${val%"${val##*[![:space:]]}"}
+      if [[ $val == \"*\" || $val == \'*\' ]]; then
+        val=${val:1:${#val}-2}
+      fi
+      [[ -n $val ]] && { printf %s "$val"; return 0; }
+    done <"$KEY_FILE"
+  done
+  return 1
+}
+
+# Assuan percent-decoding: %XX is a byte, everything else is literal.
+decode() {
+  local s=${1//\\/\\\\}
+  printf '%b' "${s//%/\\x}"
+}
+
+# Assuan percent-encoding for a data line.
+encode() {
+  local s=${1//%/%25}
+  s=${s//$'\r'/%0D}
+  printf %s "${s//$'\n'/%0A}"
+}
+
+# rofi reads -mesg as Pango markup.
+escape_markup() {
+  local s=${1//&/&amp;}
+  s=${s//</&lt;}
+  printf %s "${s//>/&gt;}"
+}
+
+prompt='Password'
+desc=
+error=
+
+echo 'OK Pleased to meet you'
+while IFS= read -r line; do
+  line=${line%$'\r'}
+  cmd=${line%% *}
+  arg=
+  [[ $line == *' '* ]] && arg=${line#* }
+
+  case ${cmd^^} in
+    SETPROMPT)
+      prompt=$(decode "$arg")
+      prompt=${prompt%:}
+      prompt=${prompt//__/_} # pinentry writes a literal underscore as two
+      echo OK ;;
+    SETDESC) desc=$(decode "$arg"); echo OK ;;
+    SETERROR) error=$(decode "$arg"); echo OK ;;
+    GETPIN)
+      # rbw register asks for the API key: answer from the key file, no prompt.
+      auto=
+      case ${prompt,,} in
+        *client_id*) auto=$(api_key BW_CLIENT_ID BW_CLIENTID) ;;
+        *client_secret*) auto=$(api_key BW_CLIENT_SECRET BW_CLIENTSECRET) ;;
+      esac
+      if [[ -n $auto ]]; then
+        printf 'D %s\n' "$(encode "$auto")"
+        echo OK
+        auto=
+        continue
+      fi
+      mesg=$desc
+      [[ -n $error ]] && mesg="$error${desc:+$'\n'$desc}"
+      args=(-dmenu -l 0 -p "$prompt")
+      # Everything is masked except the API key id, which is not a secret
+      # and is much easier to paste when you can see it.
+      [[ ${prompt,,} == *client_id* ]] || args+=(-password)
+      [[ -n $mesg ]] && args+=(-mesg "$(escape_markup "$mesg")")
+      # stdin must not be the Assuan pipe, or rofi would swallow the commands.
+      if pin=$(rofi "${args[@]}" "${ROFI_OPTS[@]}" </dev/null); then
+        [[ -n $pin ]] && printf 'D %s\n' "$(encode "$pin")"
+        echo OK
+      else
+        echo 'ERR 83886179 Operation cancelled <Pinentry>'
+      fi
+      error= ;;
+    BYE)
+      echo 'OK closing connection'
+      exit 0 ;;
+    *) echo OK ;;
+  esac
+done

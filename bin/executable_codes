@@ -1,3 +1,0 @@
-#!/bin/sh
-
-bwmenu --clear 60 --auto-lock -1

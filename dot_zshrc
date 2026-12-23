@@ -131,6 +131,7 @@ _source_if_readable "$HOME/.zshaliases"
 _source_if_readable "$HOME/.zshjdk15"
 _source_if_readable "$HOME/.zshandroid"
 _source_if_readable "$HOME/.zshwork"
+_source_if_readable "$HOME/.zshBW" # Bitwarden API key; local only, never in git
 _source_if_readable "$HOME/.config/zsh/worktrunk.zsh"
 _source_if_readable "$HOME/.config/tabtab/zsh/__tabtab.zsh"
 _source_if_readable "$HOME/.bun/_bun"

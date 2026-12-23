@@ -1,0 +1,253 @@
+#!/usr/bin/env bash
+# codes — pick a Bitwarden login in rofi, then copy or type it. Backed by rbw.
+set -uo pipefail
+
+CLEAR=${CODES_CLEAR:-60}            # seconds until the clipboard is cleared; 0 = never
+TYPE_DELAY=${CODES_TYPE_DELAY:-0.2} # pause before typing, so the menu is gone and keys are released
+KEY_DELAY=${CODES_KEY_DELAY:-5}     # milliseconds between typed characters
+KEY_FILE=${CODES_KEY_FILE:-$HOME/.zshBW} # BW_CLIENT_ID / BW_CLIENT_SECRET, read by pinentry-rofi
+NAME_WIDTH=40                       # names are padded to at most this many columns
+
+SELF_DIR=$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")
+ROFI_OPTS=()
+[[ -f $SELF_DIR/codes.rasi ]] && ROFI_OPTS+=(-theme-str "@import \"$SELF_DIR/codes.rasi\"")
+
+HELP='<b>Enter</b> copy password   <b>Alt+t</b> copy TOTP   <b>Alt+r</b> sync   <b>Alt+L</b> lock
+<b>Alt+1</b> type user+password   <b>Alt+2</b> user   <b>Alt+3</b> password   <b>Alt+4</b> TOTP'
+
+usage() {
+  cat <<EOF
+Usage: codes [options] [-- rofi options]
+
+  -c, --clear SECONDS   clear the clipboard after SECONDS (default 60, 0 = never)
+  -C, --no-clear        never clear the clipboard
+  -h, --help            show this help
+
+Keys in the menu:
+  Enter   copy password        Alt+1   type username, Tab, password
+  Alt+t   copy TOTP            Alt+2   type username
+  Alt+r   sync the vault       Alt+3   type password
+  Alt+L   lock the vault       Alt+4   type TOTP
+
+Environment: CODES_CLEAR, CODES_TYPE_DELAY (seconds), CODES_KEY_DELAY (milliseconds),
+CODES_KEY_FILE (file holding BW_CLIENT_ID and BW_CLIENT_SECRET, default ~/.zshBW).
+EOF
+}
+
+while (($#)); do
+  case $1 in
+    -h | --help) usage; exit 0 ;;
+    -c | --clear)
+      (($# >= 2)) || { echo "codes: $1 needs a number of seconds" >&2; exit 2; }
+      CLEAR=$2; shift 2 ;;
+    -C | --no-clear) CLEAR=0; shift ;;
+    --) shift; ROFI_OPTS+=("$@"); break ;;
+    *) echo "codes: unknown option: $1 (see --help)" >&2; exit 2 ;;
+  esac
+done
+[[ $CLEAR =~ ^[0-9]+$ ]] || { echo "codes: --clear needs a whole number of seconds" >&2; exit 2; }
+
+note() { notify-send -a codes "$@"; }
+
+die() {
+  if command -v rofi >/dev/null; then rofi -e "$1" "${ROFI_OPTS[@]}"; else echo "codes: $1" >&2; fi
+  exit 1
+}
+
+missing=()
+for cmd in rofi rbw wl-copy wl-paste wtype notify-send; do
+  command -v "$cmd" >/dev/null || missing+=("$cmd")
+done
+((${#missing[@]} == 0)) || die "codes: missing programs: ${missing[*]}"
+
+# rbw's error text goes to a file, so it never mixes with a secret on stdout.
+ERRFILE=$(mktemp "${XDG_RUNTIME_DIR:-/tmp}/codes.XXXXXX") || exit 1
+trap 'rm -f "$ERRFILE"' EXIT
+rbw_() { rbw "$@" 2>"$ERRFILE"; }
+rbw_err() {
+  local e
+  e=$(<"$ERRFILE")
+  printf %s "${e:-unknown error}"
+}
+
+# Focus guard: remember the window that had focus when we started, and only
+# type if it has focus again. Without Hyprland the guard is off.
+active_window() { hyprctl activewindow -j 2>/dev/null | jq -r '.address // empty' 2>/dev/null; }
+GUARD=0
+TARGET_WIN=
+if [[ -n ${HYPRLAND_INSTANCE_SIGNATURE:-} ]] && command -v hyprctl >/dev/null && command -v jq >/dev/null; then
+  GUARD=1
+  TARGET_WIN=$(active_window)
+fi
+
+focus_ok() {
+  ((GUARD)) || return 0
+  [[ -n $TARGET_WIN ]] || return 1
+  local _
+  for _ in {1..20}; do
+    [[ $(active_window) == "$TARGET_WIN" ]] && return 0
+    sleep 0.05
+  done
+  return 1
+}
+
+# Bitwarden answers a first login from a new device with an emailed code that
+# rbw cannot enter. rbw only says "error: 400"; the reason is in its agent log.
+new_device_refused() {
+  local log=${XDG_DATA_HOME:-$HOME/.local/share}/rbw/agent.err
+  tail -n 5 "$log" 2>/dev/null | grep -qi 'new device verification required'
+}
+
+ensure_unlocked() {
+  rbw unlocked >/dev/null 2>&1 && return 0
+  rbw_ unlock >/dev/null && return 0
+  local err
+  err=$(rbw_err)
+  [[ ${err,,} == *cancel* ]] && exit 0
+
+  if new_device_refused; then
+    [[ -r $KEY_FILE ]] || die "Bitwarden wants to verify this new device by email, and rbw cannot enter that code.
+Put BW_CLIENT_ID and BW_CLIENT_SECRET in $KEY_FILE, or run 'rbw register', then try again."
+    # Register the device with the API key from the key file, then try once more.
+    rbw_ register >/dev/null || die "Could not register this device with the API key in $KEY_FILE:
+$(rbw_err)"
+    rbw_ unlock >/dev/null && return 0
+    err=$(rbw_err)
+    [[ ${err,,} == *cancel* ]] && exit 0
+    new_device_refused && err="This device is registered, but Bitwarden still asks for the emailed code, which rbw cannot enter."
+  fi
+  die "Could not unlock Bitwarden:
+$err"
+}
+
+ids=() names=() users=() lines=()
+
+load_entries() {
+  local raw id name user folder type pad line width=0
+  local all=() logins=()
+  raw=$(rbw_ list --fields id,name,user,folder,type) || die "Could not list the vault:
+$(rbw_err)"
+
+  # Tabs become unit separators: bash would merge the tabs around an empty field.
+  mapfile -t all < <(printf '%s\n' "$raw" | tr '\t' '\037' | sort -f -t $'\037' -k2,2 -k3,3)
+  for line in "${all[@]}"; do
+    IFS=$'\037' read -r id name user folder type <<<"$line"
+    [[ -n $id && ${type,,} == login ]] && logins+=("$line")
+  done
+  # If rbw ever names the type differently, show everything rather than nothing.
+  ((${#logins[@]})) || logins=("${all[@]}")
+
+  ids=() names=() users=() lines=()
+  for line in "${logins[@]}"; do
+    IFS=$'\037' read -r id name user folder type <<<"$line"
+    [[ -n $id ]] || continue
+    ids+=("$id") names+=("$name") users+=("$user")
+    ((${#name} > width)) && width=${#name}
+  done
+  ((width > NAME_WIDTH)) && width=$NAME_WIDTH
+
+  local i=0
+  for line in "${logins[@]}"; do
+    IFS=$'\037' read -r id name user folder type <<<"$line"
+    [[ -n $id ]] || continue
+    pad=$((width - ${#name}))
+    ((pad < 0)) && pad=0
+    printf -v line '%s%*s  %s' "$name" "$pad" '' "$user"
+    [[ -n $folder ]] && line+="  [$folder]"
+    lines[i++]=$line
+  done
+}
+
+get_password() {
+  local out
+  out=$(rbw_ get "${ids[$1]}") || { note -u critical "${names[$1]}" "$(rbw_err)"; return 1; }
+  out=${out%%$'\n'*}
+  [[ -n $out ]] || { note "${names[$1]}" "This entry has no password."; return 1; }
+  printf %s "$out"
+}
+
+get_totp() {
+  local out
+  out=$(rbw_ code "${ids[$1]}") || { note -u critical "${names[$1]}" "$(rbw_err)"; return 1; }
+  out=${out%%$'\n'*}
+  [[ -n $out ]] || { note "${names[$1]}" "This entry has no TOTP."; return 1; }
+  printf %s "$out"
+}
+
+# copy TITLE WHAT SECRET — the secret travels on stdin, never in an argument list.
+copy() {
+  printf %s "$3" | wl-copy || { note -u critical "$1" "Could not copy to the clipboard."; return 1; }
+  if ((CLEAR > 0)); then
+    # A detached timer clears the clipboard only if it still holds what we put there.
+    CODES_HASH=$(printf %s "$3" | sha256sum) CODES_CLEAR=$CLEAR setsid -f bash -c '
+      sleep "$CODES_CLEAR"
+      [[ $(wl-paste -n 2>/dev/null | sha256sum) == "$CODES_HASH" ]] && wl-copy --clear
+    ' </dev/null >/dev/null 2>&1
+    note -t $((CLEAR * 1000)) "$1" "$2 copied. Clears in ${CLEAR}s."
+  else
+    note "$1" "$2 copied."
+  fi
+}
+
+type_text() { printf %s "$1" | wtype -d "$KEY_DELAY" -; }
+
+# do_type all|user|pass|totp INDEX
+do_type() {
+  local what=$1 i=$2 secret=
+  local user=${users[$i]} title=${names[$i]}
+  case $what in
+    all | pass) secret=$(get_password "$i") || return 1 ;;
+    totp) secret=$(get_totp "$i") || return 1 ;;
+    user) [[ -n $user ]] || { note "$title" "This entry has no username."; return 1; } ;;
+  esac
+
+  sleep "$TYPE_DELAY"
+  focus_ok || { note -u critical "$title" "Not typing: the window you started from is no longer focused."; return 1; }
+
+  case $what in
+    all)
+      if [[ -n $user ]]; then
+        type_text "$user"
+        wtype -k Tab
+      fi
+      type_text "$secret" ;;
+    user) type_text "$user" ;;
+    *) type_text "$secret" ;;
+  esac
+}
+
+ensure_unlocked
+
+while :; do
+  load_entries
+  ((${#lines[@]})) || die "No logins in the vault. If that is wrong, run: rbw sync"
+
+  choice=$(printf '%s\n' "${lines[@]}" | rofi -dmenu -i -no-custom -p 'bw' -format i -mesg "$HELP" \
+    -kb-custom-1 'Alt+1' -kb-custom-2 'Alt+2' -kb-custom-3 'Alt+3' -kb-custom-4 'Alt+4' \
+    -kb-custom-5 'Alt+t' -kb-custom-6 'Alt+r' -kb-custom-7 'Alt+L' \
+    "${ROFI_OPTS[@]}")
+  rc=$?
+
+  case $rc in
+    15)
+      rbw_ sync >/dev/null || note -u critical "Bitwarden" "Sync failed: $(rbw_err)"
+      continue ;;
+    16)
+      rbw lock >/dev/null 2>&1
+      note "Bitwarden" "Vault locked."
+      exit 0 ;;
+  esac
+
+  # Everything else acts on the selected row.
+  [[ $choice =~ ^[0-9]+$ ]] && ((choice < ${#ids[@]})) || exit 0
+
+  case $rc in
+    0) secret=$(get_password "$choice") && copy "${names[$choice]}" "Password" "$secret" ;;
+    10) do_type all "$choice" ;;
+    11) do_type user "$choice" ;;
+    12) do_type pass "$choice" ;;
+    13) do_type totp "$choice" ;;
+    14) secret=$(get_totp "$choice") && copy "${names[$choice]}" "TOTP" "$secret" ;;
+  esac
+  exit 0
+done

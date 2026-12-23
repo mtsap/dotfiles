@@ -1,0 +1,6 @@
+# Secrets that must never be managed or committed.
+.zshBW
+.config/rbw
+.local/share/rbw
+.cache/rbw
+code/rofi-bitw/legacy
